@@ -117,31 +117,40 @@ const DATA = {
   ],
 
   // ----------------------------------------------------------
+  // Mapa surcos → número entero (para calcular cantidades)
+  // ----------------------------------------------------------
+  surcosCantidad: {
+    "16@52":           16,
+    "18@52":           18,
+    "20@52":           20,
+    "22@52":           22,
+    "24@52":           24,
+    "+24 hasta 30@52": 30,
+  },
+
+  // ----------------------------------------------------------
   // ROW COMMAND — Tipos de mando
-  // nota: los códigos con "*" varían según cantidad de surcos
+  // qty_surcos: true → la cantidad se calcula como 1 por surco
   // ----------------------------------------------------------
   mandos: {
     "Mando a cadena": {
       items: [
-        { code: "BA31572", desc: "Mando a cadena", qty: "*" },
+        { code: "BA31572", desc: "Mando a cadena", qty_surcos: true },
       ],
-      nota: "Código BA31572: cantidad según número de surcos",
     },
     "Mando Pro-Shaft - manchon": {
       items: [
         { code: "BA32756", desc: "Pro-Shaft manchon",  qty: 1 },
         { code: "AA54374", desc: "Eje adaptador",      qty: 1 },
-        { code: "AA57580", desc: "Acople manchon",     qty: "*" },
+        { code: "AA57580", desc: "Acople manchon",     qty_surcos: true },
       ],
-      nota: "Código AA57580: cantidad según número de surcos",
     },
     "Mando Pro-Shaft - Exagonal": {
       items: [
         { code: "AA81649", desc: "Pro-Shaft exagonal", qty: 1 },
         { code: "AA54374", desc: "Eje adaptador",      qty: 1 },
-        { code: "AA57580", desc: "Acople exagonal",    qty: "*" },
+        { code: "AA57580", desc: "Acople exagonal",    qty_surcos: true },
       ],
-      nota: "Código AA57580: cantidad según número de surcos",
     },
   },
 
@@ -153,21 +162,63 @@ const DATA = {
   ],
 
   // ----------------------------------------------------------
-  // ROW COMMAND — Módulos (varía por rango de surcos)
+  // ROW COMMAND — Módulos por surcos (automático, no elegible)
+  // Regla: 16/18/20@52 → 11-20 módulos | 22/24/+24@52 → 21-30 módulos
   // ----------------------------------------------------------
-  modulos: {
-    "1 a 10 módulos": [
-      { code: "AA76762",   desc: "Controlador módulo (1-10)",  qty: 1 },
-      { code: "AH224250",  desc: "Arnés módulo",               qty: 1 },
-    ],
-    "11 a 20 módulos": [
-      { code: "AA76762",   desc: "Controlador módulo (11-20)", qty: 1 },
-      { code: "AH224250",  desc: "Arnés módulo",               qty: 2 },
-    ],
-    "21 a 30 módulos": [
-      { code: "AA70059",   desc: "Controlador módulo (21-30)", qty: 1 },
-      { code: "AH224250",  desc: "Arnés módulo",               qty: 3 },
-    ],
+  modulosPorSurcos: {
+    "16@52":            { controlador: "AA76762", descCtrl: "Controlador módulo (11-20)", arnes: 2 },
+    "18@52":            { controlador: "AA76762", descCtrl: "Controlador módulo (11-20)", arnes: 2 },
+    "20@52":            { controlador: "AA76762", descCtrl: "Controlador módulo (11-20)", arnes: 2 },
+    "22@52":            { controlador: "AA70059", descCtrl: "Controlador módulo (21-30)", arnes: 3 },
+    "24@52":            { controlador: "AA70059", descCtrl: "Controlador módulo (21-30)", arnes: 3 },
+    "+24 hasta 30@52":  { controlador: "AA70059", descCtrl: "Controlador módulo (21-30)", arnes: 3 },
+  },
+
+  // ----------------------------------------------------------
+  // PRECIOS — costo y precio de venta por código (USD + IVA)
+  // Actualizar aquí cuando cambien los precios
+  // ----------------------------------------------------------
+  precios: {
+    "BPF11284": { costo: 526.11,  precio: 668.16,  iva: "21%" },
+    "AA70072":  { costo: 612.57,  precio: 777.96,  iva: "21%" },
+    "AA70073":  { costo: 195.15,  precio: 247.84,  iva: "21%" },
+    "AA70074":  { costo: 102.28,  precio: 129.90,  iva: "21%" },
+    "AA102798": { costo: 1720.16, precio: 2184.60, iva: "21%" },
+    "AT157547": { costo: 73.00,   precio: 92.71,   iva: "21%" },
+    "A71505":   { costo: 52.39,   precio: 66.54,   iva: "21%" },
+    "AJ61138":  { costo: 227.01,  precio: 288.30,  iva: "21%" },
+    "AJ61136":  { costo: 142.88,  precio: 181.46,  iva: "21%" },
+    "AJ61135":  { costo: 358.50,  precio: 455.30,  iva: "21%" },
+    "AJ61142":  { costo: 75.06,   precio: 95.33,   iva: "21%" },
+    "AJ61140":  { costo: 461.68,  precio: 586.33,  iva: "21%" },
+    "AA72059":  { costo: 2789.66, precio: 3542.87, iva: "21%" },
+    "AA71519":  { costo: 3746.67, precio: 4758.27, iva: "21%" },
+    "AA61909":  { costo: 172.72,  precio: 219.35,  iva: "21%" },
+    "AA72053":  { costo: 2256.38, precio: 2865.60, iva: "21%" },
+    "AJ61909":  { costo: 172.72,  precio: 219.35,  iva: "21%" },
+    "5PL44758": { costo: 29.71,   precio: 37.73,   iva: "21%" },
+    "AA92694":  { costo: 333.93,  precio: 424.09,  iva: "21%" },
+    "A61237":   { costo: 11.14,   precio: 14.15,   iva: "21%" },
+    "5PL45197": { costo: 7.02,    precio: 8.92,    iva: "21%" },
+    "BA29574":  { costo: 7689.44, precio: 9765.59, iva: "21%" },
+    "BA29800":  { costo: 818.14,  precio: 1039.04, iva: "21%" },
+    "BA29573":  { costo: 99.62,   precio: 126.52,  iva: "21%" },
+    "A69997":   { costo: 11.70,   precio: 14.86,   iva: "21%" },
+    "A69996":   { costo: 13.52,   precio: 17.17,   iva: "21%" },
+    "14M7274":  { costo: 0.31,    precio: 0.39,    iva: "21%" },
+    "A44705":   { costo: 16.57,   precio: 21.04,   iva: "21%" },
+    "24M7028":  { costo: 0.29,    precio: 0.37,    iva: "21%" },
+    "19M7408":  { costo: 1.08,    precio: 1.37,    iva: "21%" },
+    "0331PC":   { costo: 2952.45, precio: 3645.00, iva: "21%" },
+    "BA31572":  { costo: 797.42,  precio: 1012.72, iva: "21%" },
+    "BA32756":  { costo: 706.04,  precio: 896.67,  iva: "21%" },
+    "AA81649":  { costo: 543.84,  precio: 690.68,  iva: "21%" },
+    "AA54374":  { costo: 186.46,  precio: 236.80,  iva: "21%" },
+    "AA57580":  { costo: 104.45,  precio: 132.65,  iva: "21%" },
+    "AA81651":  { costo: 1801.91, precio: 2288.43, iva: "21%" },
+    "AA76762":  { costo: 1110.52, precio: 1410.36, iva: "21%" },
+    "AA70059":  { costo: 1062.72, precio: 1349.65, iva: "21%" },
+    "AH224250": { costo: 405.77,  precio: 515.33,  iva: "21%" },
   },
 
 };

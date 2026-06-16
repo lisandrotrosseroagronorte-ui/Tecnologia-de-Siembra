@@ -230,6 +230,36 @@
       padding: 1px 6px;
       font-size: 12px;
     }
+    table.bom .td-costo, table.bom .td-precio {
+      text-align: right;
+      white-space: nowrap;
+      font-size: 12px;
+      width: 100px;
+    }
+    table.bom .td-costo { color: var(--gris-texto); }
+    table.bom .td-precio { color: var(--negro); font-weight: 500; }
+    table.bom .td-total-precio { 
+      text-align: right; white-space: nowrap; font-size: 12px;
+      color: var(--verde); font-weight: 600; width: 110px;
+    }
+    table.bom th {
+      font-size: 11px; font-weight: 600; color: var(--gris-texto);
+      text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--gris-borde);
+    }
+    table.bom th:first-child, table.bom th:nth-child(2) { text-align: left; }
+    .totales-bar {
+      background: var(--verde-claro);
+      border: 1px solid #b8dfc9;
+      border-radius: var(--radio);
+      padding: 10px 16px;
+      margin-top: 1rem;
+      display: flex;
+      gap: 2rem;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+    .totales-bar .t-label { color: var(--gris-texto); font-size: 12px; }
+    .totales-bar .t-val   { font-weight: 600; color: var(--verde); font-size: 15px; }
     .bom-nota {
       font-size: 11px;
       color: var(--amarillo);
@@ -310,12 +340,7 @@
       <div class="opt-grid" id="opts-mando"></div>
     </div>
 
-    <!-- Paso 4: Módulos (solo RC / RC+VRD / Secciones) -->
-    <div class="step" id="step-modulos" style="display:none">
-      <hr class="divider-v">
-      <div class="step-title"><span class="step-num">4</span>Módulos Row Command</div>
-      <div class="opt-grid" id="opts-modulos"></div>
-    </div>
+    <!-- Módulos: se determinan automáticamente por surcos, no se muestran como paso -->
 
   </div>
 
@@ -339,7 +364,7 @@
 
 <script>
 // ── Estado de la selección actual ──────────────────────────
-const sel = { tech: null, surcos: null, mando: null, modulos: null };
+const sel = { tech: null, surcos: null, mando: null };
 
 // ── Opciones disponibles ───────────────────────────────────
 const TECH_OPTS = [
@@ -352,11 +377,9 @@ const TECH_OPTS = [
 
 const SURCOS_OPTS  = ["16@52", "18@52", "20@52", "22@52", "24@52", "+24 hasta 30@52"];
 const MANDOS_OPTS  = Object.keys(DATA.mandos);
-const MODULOS_OPTS = Object.keys(DATA.modulos);
 
-// ── Necesita mando/módulos según tecnología ────────────────
-function needsMando(tech)  { return ["mon_rc","mon_rc_vrd","sec"].includes(tech); }
-function needsModulos(tech){ return ["mon_rc","mon_rc_vrd","sec"].includes(tech); }
+// ── Necesita mando según tecnología ───────────────────────
+function needsMando(tech) { return ["mon_rc","mon_rc_vrd","sec"].includes(tech); }
 
 // ── Renderizado de botones de opción ──────────────────────
 function renderOpts(containerId, opts, key) {
@@ -371,9 +394,8 @@ function renderOpts(containerId, opts, key) {
     btn.onclick = () => {
       sel[key] = id;
       // Si cambia la tecnología, resetear pasos dependientes
-      if (key === "tech") { sel.surcos = null; sel.mando = null; sel.modulos = null; }
-      if (key === "surcos") { sel.mando = null; sel.modulos = null; }
-      if (key === "mando")  { sel.modulos = null; }
+      if (key === "tech") { sel.surcos = null; sel.mando = null; }
+      if (key === "surcos") { sel.mando = null; }
       render();
     };
     el.appendChild(btn);
@@ -389,13 +411,31 @@ function buildBOM() {
   const t = sel.tech, s = sel.surcos;
   if (!t || !s) return null;
 
-  // Para tecnologías con mando: esperar que estén completos
-  if (needsMando(t) && (!sel.mando || !sel.modulos)) return null;
+  // Para tecnologías con mando: esperar que esté completo
+  if (needsMando(t) && !sel.mando) return null;
 
   const bom = [];
-
-  // Helper para agregar secciones
   const add = (title, items, nota) => bom.push({ title, items, nota });
+
+  // Helper: obtiene los módulos automáticamente según surcos
+  function getModulos(surcos) {
+    const m = DATA.modulosPorSurcos[surcos];
+    if (!m) return [];
+    return [
+      { code: m.controlador, desc: m.descCtrl,    qty: 1 },
+      { code: "AH224250",    desc: "Arnés módulo", qty: m.arnes },
+    ];
+  }
+
+  // Helper: resuelve qty_surcos en los items del mando
+  function getMandoItems(mandoKey, surcos) {
+    const n = DATA.surcosCantidad[surcos] || 0;
+    return DATA.mandos[mandoKey].items.map(item => ({
+      code: item.code,
+      desc: item.desc,
+      qty:  item.qty_surcos ? n : item.qty,
+    }));
+  }
 
   if (t === "mon") {
     add("Kit de Lanza SeedStar",  DATA.kitLanza);
@@ -410,33 +450,30 @@ function buildBOM() {
   }
 
   else if (t === "mon_rc") {
-    add("Kit de Lanza SeedStar",   DATA.kitLanza);
-    add("Sensores de monitoreo",   DATA.sensoresRC[s]);
+    add("Kit de Lanza SeedStar",     DATA.kitLanza);
+    add("Sensores de monitoreo",     DATA.sensoresRC[s]);
     add("Row Command — controlador", DATA.rateController);
-    const m = DATA.mandos[sel.mando];
-    add("Row Command — mando",     m.items, m.nota);
-    add("Row Command — embrague",  DATA.embrague);
-    add("Row Command — módulos",   DATA.modulos[sel.modulos]);
+    add("Row Command — mando",       getMandoItems(sel.mando, s));
+    add("Row Command — embrague",    DATA.embrague);
+    add("Row Command — módulos",     getModulos(s));
   }
 
   else if (t === "mon_rc_vrd") {
-    add("Kit de Lanza SeedStar",   DATA.kitLanza);
-    add("Sensores de monitoreo",   DATA.sensoresRC[s]);
+    add("Kit de Lanza SeedStar",     DATA.kitLanza);
+    add("Sensores de monitoreo",     DATA.sensoresRC[s]);
     add("Row Command — controlador", DATA.rateController);
-    const m = DATA.mandos[sel.mando];
-    add("Row Command — mando",     m.items, m.nota);
-    add("Row Command — embrague",  DATA.embrague);
-    add("Row Command — módulos",   DATA.modulos[sel.modulos]);
+    add("Row Command — mando",       getMandoItems(sel.mando, s));
+    add("Row Command — embrague",    DATA.embrague);
+    add("Row Command — módulos",     getModulos(s));
     add("Dosis Variable — sensor movimiento", DATA.sensorMovimiento);
     add("Dosis Variable — mandos hidráulicos", DATA.mandosHidraulicos);
   }
 
   else if (t === "sec") {
     add("Corte por Secciones — controlador", DATA.rateController);
-    const m = DATA.mandos[sel.mando];
-    add("Mando",    m.items, m.nota);
+    add("Mando",    getMandoItems(sel.mando, s));
     add("Embrague", DATA.embrague);
-    add("Módulos",  DATA.modulos[sel.modulos]);
+    add("Módulos",  getModulos(s));
   }
 
   return bom;
@@ -451,7 +488,7 @@ function renderBOM(bom) {
     <div class="resultado-header">
       <div>
         <div class="resultado-titulo">${techLabel}</div>
-        <div class="resultado-subtitulo">${sel.surcos || ""}${sel.mando ? " · " + sel.mando : ""}${sel.modulos ? " · " + sel.modulos : ""}</div>
+        <div class="resultado-subtitulo">${sel.surcos || ""}${sel.mando ? " · " + sel.mando : ""}</div>
       </div>
       <div class="acciones">
         <button class="btn-accion" onclick="copiarBOM()">
@@ -474,20 +511,50 @@ function renderBOM(bom) {
     if (!sec.items || sec.items.length === 0) return;
     html += `<div class="bom-section">`;
     html += `<div class="bom-section-title">${sec.title}</div>`;
-    html += `<table class="bom"><tbody>`;
+    html += `<table class="bom">
+      <thead><tr>
+        <th style="text-align:left">Código</th>
+        <th style="text-align:left">Descripción</th>
+        <th>Cant.</th>
+        <th>Costo unit.</th>
+        <th>Precio unit.</th>
+        <th>Total precio</th>
+      </tr></thead><tbody>`;
     sec.items.forEach(item => {
-      const qtyTxt = item.qty === "*" ? "ver nota" : item.qty > 1 ? `×${item.qty}` : "";
+      const qtyTxt = item.qty > 1 ? `×${item.qty}` : "";
+      const p = DATA.precios[item.code];
+      const costoTxt  = p ? `$${p.costo.toLocaleString("es-AR", {minimumFractionDigits:2, maximumFractionDigits:2})}` : "—";
+      const precioTxt = p ? `$${p.precio.toLocaleString("es-AR", {minimumFractionDigits:2, maximumFractionDigits:2})}` : "—";
+      const totalVal  = p ? p.precio * item.qty : null;
+      const totalTxt  = totalVal != null ? `$${totalVal.toLocaleString("es-AR", {minimumFractionDigits:2, maximumFractionDigits:2})}` : "—";
       html += `
         <tr>
           <td class="td-code">${item.code}</td>
           <td class="td-desc">${item.desc}</td>
           <td class="td-qty">${qtyTxt ? `<span>${qtyTxt}</span>` : ""}</td>
+          <td class="td-costo">${costoTxt}</td>
+          <td class="td-precio">${precioTxt}</td>
+          <td class="td-total-precio">${totalTxt}</td>
         </tr>`;
     });
     html += `</tbody></table>`;
     if (sec.nota) html += `<div class="bom-nota">⚠ ${sec.nota}</div>`;
     html += `</div>`;
   });
+
+  // Totales generales
+  let totalCosto = 0, totalPrecio = 0;
+  bom.forEach(sec => (sec.items||[]).forEach(i => {
+    const p = DATA.precios[i.code];
+    if (p) { totalCosto += p.costo * i.qty; totalPrecio += p.precio * i.qty; }
+  }));
+  const fmt = v => `$${v.toLocaleString("es-AR", {minimumFractionDigits:2, maximumFractionDigits:2})} USD`;
+  html += `
+    <div class="totales-bar">
+      <div><div class="t-label">Costo total</div><div class="t-val">${fmt(totalCosto)}</div></div>
+      <div><div class="t-label">Precio total</div><div class="t-val">${fmt(totalPrecio)}</div></div>
+      <div><div class="t-label">Margen bruto</div><div class="t-val">${fmt(totalPrecio - totalCosto)}</div></div>
+    </div>`;
 
   return html;
 }
@@ -498,17 +565,23 @@ function copiarBOM() {
   if (!bom) return;
   const techLabel = TECH_OPTS.find(t => t.id === sel.tech)?.label || "";
   let txt = `CONFIGURACIÓN: ${techLabel}\n`;
-  txt += `Surcos: ${sel.surcos || "-"}  |  Mando: ${sel.mando || "-"}  |  Módulos: ${sel.modulos || "-"}\n`;
-  txt += "=".repeat(60) + "\n\n";
+  txt += `Surcos: ${sel.surcos || "-"}  |  Mando: ${sel.mando || "-"}\n`;
+  txt += "=".repeat(70) + "\n\n";
   bom.forEach(sec => {
     txt += `${sec.title.toUpperCase()}\n`;
     (sec.items || []).forEach(i => {
-      const q = i.qty === "*" ? "(ver nota)" : i.qty > 1 ? `x${i.qty}` : "";
-      txt += `  ${i.code.padEnd(12)} ${i.desc}${q ? "  " + q : ""}\n`;
+      const q  = i.qty > 1 ? `x${i.qty}` : "  ";
+      const p  = DATA.precios[i.code];
+      const co = p ? `Costo: $${p.costo.toFixed(2)}` : "";
+      const pr = p ? `Precio: $${p.precio.toFixed(2)}` : "";
+      const tot = p ? `Total: $${(p.precio * i.qty).toFixed(2)}` : "";
+      txt += `  ${i.code.padEnd(12)} ${i.desc.padEnd(40)} ${q}  ${co.padEnd(18)} ${pr.padEnd(20)} ${tot}\n`;
     });
-    if (sec.nota) txt += `  * ${sec.nota}\n`;
     txt += "\n";
   });
+  let tc = 0, tp = 0;
+  bom.forEach(sec => (sec.items||[]).forEach(i => { const p = DATA.precios[i.code]; if(p){tc+=p.costo*i.qty; tp+=p.precio*i.qty;} }));
+  txt += `${"=".repeat(70)}\nCOSTO TOTAL: $${tc.toFixed(2)} USD   PRECIO TOTAL: $${tp.toFixed(2)} USD   MARGEN: $${(tp-tc).toFixed(2)} USD\n`;
   navigator.clipboard.writeText(txt).then(() => {
     const btn = document.querySelector(".btn-accion:not(.verde)");
     if (btn) { btn.textContent = "¡Copiado!"; setTimeout(() => { btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M3 11V3a1 1 0 011-1h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Copiar`; }, 2000); }
@@ -520,11 +593,16 @@ function exportarCSV() {
   const bom = buildBOM();
   if (!bom) return;
   const techLabel = TECH_OPTS.find(t => t.id === sel.tech)?.label || "";
-  let csv = "Seccion,Codigo,Descripcion,Cantidad\n";
+  let csv = "Seccion,Codigo,Descripcion,Cantidad,Costo_unit_USD,Precio_unit_USD,Total_precio_USD,IVA\n";
+
   bom.forEach(sec => {
     (sec.items || []).forEach(i => {
-      const q = i.qty === "*" ? "ver nota" : i.qty;
-      csv += `"${sec.title}","${i.code}","${i.desc}","${q}"\n`;
+      const p = DATA.precios[i.code];
+      const co  = p ? p.costo.toFixed(2)            : "";
+      const pr  = p ? p.precio.toFixed(2)           : "";
+      const tot = p ? (p.precio * i.qty).toFixed(2) : "";
+      const iva = p ? p.iva : "";
+      csv += `"${sec.title}","${i.code}","${i.desc}","${i.qty}","${co}","${pr}","${tot}","${iva}"\n`;
     });
   });
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -555,14 +633,6 @@ function render() {
     renderOpts("opts-mando", MANDOS_OPTS, "mando");
   } else {
     hide("step-mando");
-  }
-
-  // Paso 4: módulos — visible si hay mando seleccionado
-  if (sel.tech && needsModulos(sel.tech) && sel.surcos && sel.mando) {
-    show("step-modulos");
-    renderOpts("opts-modulos", MODULOS_OPTS, "modulos");
-  } else {
-    hide("step-modulos");
   }
 
   // Resultado
