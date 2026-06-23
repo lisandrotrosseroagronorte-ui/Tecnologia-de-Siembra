@@ -1,63 +1,87 @@
-# Configurador — Tecnología de Siembra
+# Paquetes ISG — Agronorte
 
-Herramienta web para generar el listado de códigos y cantidades de partes
-según la configuración de tecnología elegida para sembradoras.
+Configurador de tecnología John Deere Precision Ag para presupuestos y listas de materiales (BOM).
 
-**Desarrollado para Agronorte — John Deere Precision Ag**
+**Agronorte — John Deere Precision Ag**
 
 ---
 
 ## Cómo usar
 
-1. Abrí `index.html` en cualquier navegador (no requiere servidor, funciona local)
-2. Elegí el tipo de tecnología
-3. Completá los pasos que aparecen (surcos, mando, módulos según corresponda)
-4. El listado de códigos se genera automáticamente
-5. Usá **Copiar** para pegarlo en un presupuesto, o **Exportar CSV** para Excel
+1. Abrí `index.html` en cualquier navegador (no requiere servidor — funciona 100% local)
+2. Elegí el tipo de maquinaria en la barra superior
+3. Completá los pasos que aparecen en el panel izquierdo
+4. El listado de códigos y precios se genera automáticamente
+5. Usá **Copiar** para pegar en un presupuesto, o **Exportar CSV** para Excel
 
 ---
 
-## Tecnologías disponibles
+## Maquinaria disponible
 
-| Opción | Descripción |
-|--------|-------------|
-| Monitoreo | Solo kit SeedStar + sensores |
-| Monitoreo + Dosis Variable | Agrega sensor movimiento y mandos hidráulicos |
-| Monitoreo + Row Command | Agrega Rate Controller 3, mando y módulos |
-| Monitoreo + Row Command + Dosis Variable | Combinación completa |
-| Corte por Secciones | Rate Controller 3 + mando + módulos (sin monitoreo) |
+| Maquinaria | Tecnologías |
+|---|---|
+| 🌱 **Sembradoras** | Monitoreo SeedStar, Row Command, Dosis Variable VRD |
+| 🚜 **Tractores** | Kit AMS (PUKs, guiado ATU/ATC300, StarFire), familias 5E · 6E · 6J · 7J |
+| 🌾 **Cosechadoras** | Kit ATI Ready para STS |
+| 💧 **Pulverizadoras** | Rate Controller 3, control de secciones R4038/R4045 |
 
 ---
 
 ## Estructura de archivos
 
 ```
-index.html   →  Interfaz y lógica de la herramienta
-data.js      →  Todos los códigos de partes (actualizar aquí)
+index.html   →  Interfaz y lógica del configurador
+data.js      →  Todos los códigos, kits y precios (actualizar aquí)
 README.md    →  Este archivo
 ```
 
 ---
 
-## Cómo actualizar los códigos
+## Cómo actualizar precios o códigos
 
-Todos los códigos están en **`data.js`**, separados de la lógica.
-El archivo tiene comentarios explicando cada sección.
+Todo está en **`data.js`**, organizado por sección:
 
-Ejemplo: para cambiar los sensores de monitoreo de 20 surcos,
-buscá la sección `sensoresMonitoreo["20@52"]` en `data.js` y editá ahí.
+- `DATA.precios` → tabla de precios USD por código
+- `DATA.tractores` → kits por modelo/variante de tractor
+- `DATA.kitAMS` → variantes de PUK + display
+- `DATA.cosechadoras` / `DATA.pulverizadoras` → kits específicos
+- Secciones de sembradoras: `kitLanza`, `sensoresMonitoreo`, `sensoresRC`, `mandos`, etc.
+
+### Ejemplo — cambiar precio de un código
 
 ```js
-"20@52": [
-  { code: "AA72059", desc: "Sensor siembra 20-52", qty: 1 },
-  { code: "AA61909", desc: "Sensor de semilla doble", qty: 20 },
-],
+// En DATA.precios:
+"9502PC": { costo: 3645.00, precio: 4500.00, iva: "21%" },
+```
+
+### Ejemplo — agregar un modelo de tractor
+
+```js
+// En DATA.tractores:
+"8R_nuevo": {
+  label: "8R — ATU300",
+  repuestos: [
+    { code: "BPF12136", desc: "Cable y tecla ATU300", qty: 1 },
+    // ...
+  ],
+  iams: 12,
+  guiado: "ATU300",
+},
 ```
 
 ---
 
-## Notas sobre el diagrama original
+## Precios
 
-- El archivo fuente es `diagrama_sembradoras.drawio` (draw.io)
-- Los códigos con `qty: "*"` varían según cantidad de surcos (indicado como nota en la herramienta)
-- Los módulos Row Command tienen 3 rangos: 1-10, 11-20, 21-30 módulos
+- Todos los precios son en **USD + IVA 21%**
+- La mano de obra AMS (`IAMS`) cotiza a **$70/hora** (configurable en `DATA.iams`)
+- El CSV exportado incluye precios unitarios y totales por línea
+
+---
+
+## Notas técnicas
+
+- Sin dependencias externas — HTML + JS puro
+- Compatible con todos los navegadores modernos
+- Funciona offline / desde red local
+- Los archivos fuente originales (`Paquetes.drawio`, `repuestos_componentes.csv`, `diagrama_sembradoras.drawio`) se pueden mantener como referencia en el repositorio
